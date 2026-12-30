@@ -27,5 +27,14 @@ services:
       db:
         condition: service_healthy
 
+  # It has no login, so it is open to this machine only.
+  simulator:
+    build: ./simulator
+    ports:
+      - "127.0.0.1:8001:8001"
+    volumes:
+      - simulator-data:/data
+
 volumes:
   db-data:
+  simulator-data:
