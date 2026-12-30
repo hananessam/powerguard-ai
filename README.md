@@ -52,6 +52,8 @@ docker compose exec backend python /scripts/seed_demo.py
 
 It prints the login, the id of the demo's meter, and a command with the device keys. **Keep that output:** the keys are not shown again. The password is public, so never run this script on a server that is online.
 
+To show the demo to other people, follow the [demo guide](docs/demo.md).
+
 ### Look around
 
 1. Open <http://localhost:8000/docs>, find `POST /api/v1/auth/login` and send the demo's email and password.
