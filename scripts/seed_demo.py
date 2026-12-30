@@ -30,6 +30,7 @@ from app.models import (
     SpaceKind,
 )
 from app.services import accounts, devices, meters, sites, spaces
+from app.services.alerts import alert_about_unusual_use
 from app.services.errors import Conflict
 
 EMAIL = "demo@example.com"
@@ -102,6 +103,8 @@ def seed(session: Session, now: datetime, add_meter: AddMeter) -> Demo:
             for period, balance in zip(periods, balances_after(spent), strict=True)
         ],
     )
+    alert_about_unusual_use(session, site, now)
+
     daily_spend = (sum(spent) * 96 / len(spent)).quantize(Decimal("0.01"))
     add_meter(meter_id, LAST_BALANCE_EGP, daily_spend)
     return Demo(meter_id, [(device.type, key) for device, key in added])

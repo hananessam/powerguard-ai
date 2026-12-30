@@ -3,7 +3,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models import Device, Meter, Site, Space, User
+from app.models import Device, Meter, Notification, Site, Space, User
 from app.services.errors import NotFound
 
 
@@ -35,6 +35,17 @@ def find_meter(session: Session, user: User, site_id: int) -> Meter:
     site = find_site(session, user, site_id)
     query = select(Meter).where(Meter.site_id == site.id)
     return _found(session.scalar(query), "Meter")
+
+
+def find_notification(
+    session: Session, user: User, notification_id: int
+) -> Notification:
+    query = (
+        select(Notification)
+        .join(Site, Site.id == Notification.site_id)
+        .where(Notification.id == notification_id, Site.owner_id == user.id)
+    )
+    return _found(session.scalar(query), "Notification")
 
 
 def _found[T](item: T | None, what: str) -> T:

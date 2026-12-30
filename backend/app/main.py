@@ -13,6 +13,7 @@ from app.routes import (
     health,
     insights,
     meters,
+    notifications,
     readings,
     reports,
     sites,
@@ -37,6 +38,6 @@ app.add_exception_handler(RuleError, refuse_by_rule)
 app.include_router(health.router)
 
 api = APIRouter(prefix="/api/v1")
-for part in (auth, sites, spaces, devices, meters, readings, reports, insights):
+for part in (auth, sites, spaces, devices, meters, readings, reports, insights, notifications):
     api.include_router(part.router)
 app.include_router(api)

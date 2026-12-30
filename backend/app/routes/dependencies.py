@@ -6,7 +6,7 @@ from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBea
 from app.clock import NowDep
 from app.config import get_settings
 from app.database import SessionDep
-from app.models import Device, Meter, Site, Space, User
+from app.models import Device, Meter, Notification, Site, Space, User
 from app.schemas.types import Id
 from app.services import devices, ownership
 from app.services.tokens import InvalidToken, read_token
@@ -57,10 +57,17 @@ def get_owned_meter(site_id: Id, user: CurrentUser, session: SessionDep) -> Mete
     return ownership.find_meter(session, user, site_id)
 
 
+def get_owned_notification(
+    notification_id: Id, user: CurrentUser, session: SessionDep
+) -> Notification:
+    return ownership.find_notification(session, user, notification_id)
+
+
 OwnedSite = Annotated[Site, Depends(get_owned_site)]
 OwnedSpace = Annotated[Space, Depends(get_owned_space)]
 OwnedDevice = Annotated[Device, Depends(get_owned_device)]
 OwnedMeter = Annotated[Meter, Depends(get_owned_meter)]
+OwnedNotification = Annotated[Notification, Depends(get_owned_notification)]
 
 
 def get_sending_device(

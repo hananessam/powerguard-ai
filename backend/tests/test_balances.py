@@ -8,8 +8,9 @@ from places import Floor, add_site, created
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.jobs.balances import read_all_meters
 from app.models import BalanceReading
-from app.services.balances import balance_changes, read_all_meters
+from app.services.balances import balance_changes
 from app.services.meter_client import MeterClient
 
 NOON = datetime(2027, 1, 10, 12, 0, tzinfo=UTC)

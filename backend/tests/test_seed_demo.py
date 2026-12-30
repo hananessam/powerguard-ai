@@ -7,7 +7,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import BalanceReading, Device, DeviceType, EnergyReading, Site
+from app.models import (
+    BalanceReading,
+    Device,
+    DeviceType,
+    EnergyReading,
+    Notification,
+    Site,
+)
 from app.services.balances import balance_changes
 from app.services.errors import Conflict
 from app.services.insights import (
@@ -77,6 +84,8 @@ def test_it_has_a_forecast_advice_and_one_sudden_rise(
         (ac.id, NOW - timedelta(hours=1)),
         (None, NOW - timedelta(hours=1)),
     ]
+    [alert] = session.scalars(select(Notification)).all()
+    assert (alert.type, alert.device_id) == ("unusual_use", ac.id)
     codes = [advice.code for advice in site_recommendations(session, site, NOW)]
     assert codes == ["recharge_soon", "reduce_ac_hours"]
 
