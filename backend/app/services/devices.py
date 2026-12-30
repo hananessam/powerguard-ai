@@ -25,6 +25,12 @@ def list_devices(session: Session, site: Site) -> Sequence[Device]:
     return session.scalars(query).all()
 
 
+def find_by_key(session: Session, key: str) -> Device | None:
+    """None too when the device is switched off."""
+    query = select(Device).where(Device.key_hash == hash_key(key), Device.is_active)
+    return session.scalar(query)
+
+
 def add_device(
     session: Session, site: Site, name: str, type: DeviceType, space_id: int
 ) -> tuple[Device, str]:

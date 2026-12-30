@@ -5,6 +5,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from fastapi.testclient import TestClient
+from places import Floor, add_floor
 from sqlalchemy import Connection, Engine, create_engine, text
 from sqlalchemy.orm import Session
 
@@ -83,3 +84,8 @@ def sara(client: TestClient) -> TestClient:
 @pytest.fixture
 def omar(client: TestClient) -> TestClient:
     return sign_up(client, "Omar")
+
+
+@pytest.fixture
+def floor(sara: TestClient) -> Floor:
+    return add_floor(sara)

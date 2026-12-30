@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     postgres_db: str
     postgres_host: str = "localhost"
     postgres_port: int = 5432
+    meter_api_url: str = "http://localhost:8001"
     jwt_secret: SecretStr = Field(min_length=32)
 
     @property

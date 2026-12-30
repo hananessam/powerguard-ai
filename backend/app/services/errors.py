@@ -12,5 +12,9 @@ class NotFound(RuleError):
     """It does not exist, or it belongs to someone else: the reply is the same."""
 
 
+class Invalid(RuleError):
+    """The request breaks a rule that its shape alone does not show."""
+
+
 class Conflict(RuleError):
     """The request is valid, but not with what is already saved."""

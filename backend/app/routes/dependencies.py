@@ -1,17 +1,18 @@
 from typing import Annotated
 
 from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from fastapi.security import APIKeyHeader, HTTPAuthorizationCredentials, HTTPBearer
 
 from app.clock import NowDep
 from app.config import get_settings
 from app.database import SessionDep
 from app.models import Device, Meter, Site, Space, User
 from app.schemas.types import Id
-from app.services import ownership
+from app.services import devices, ownership
 from app.services.tokens import InvalidToken, read_token
 
 _bearer = HTTPBearer(auto_error=False)
+_device_key = APIKeyHeader(name="X-Device-Key", auto_error=False)
 
 
 def get_current_user(
@@ -60,3 +61,17 @@ OwnedSite = Annotated[Site, Depends(get_owned_site)]
 OwnedSpace = Annotated[Space, Depends(get_owned_space)]
 OwnedDevice = Annotated[Device, Depends(get_owned_device)]
 OwnedMeter = Annotated[Meter, Depends(get_owned_meter)]
+
+
+def get_sending_device(
+    session: SessionDep, key: Annotated[str | None, Depends(_device_key)]
+) -> Device:
+    device = devices.find_by_key(session, key) if key else None
+    if device is None:
+        raise HTTPException(
+            status.HTTP_401_UNAUTHORIZED, "Wrong device key, or a device switched off"
+        )
+    return device
+
+
+SendingDevice = Annotated[Device, Depends(get_sending_device)]
