@@ -23,7 +23,8 @@ def add_space(
     session: Session, site: Site, name: str, kind: SpaceKind, parent_id: int | None
 ) -> Space:
     if parent_id is not None:
-        find_in_site(session, site.id, parent_id)
+        _lock_layout(session, site.id)
+        _refuse_inside_room(find_in_site(session, site.id, parent_id))
     space = Space(site_id=site.id, name=name, kind=kind, parent_id=parent_id)
     session.add(space)
     session.commit()
@@ -31,13 +32,14 @@ def add_space(
 
 
 def change_space(session: Session, space: Space, changes: dict[str, object]) -> Space:
+    _lock_layout(session, space.site_id)
     parent_id = changes.get("parent_id")
     if parent_id is not None:
-        # One move at a time in a site: two at once could make a loop together.
-        session.execute(
-            select(Site.id).where(Site.id == space.site_id).with_for_update()
-        )
-        _refuse_loop(session, space, find_in_site(session, space.site_id, parent_id))
+        parent = find_in_site(session, space.site_id, parent_id)
+        _refuse_loop(session, space, parent)
+        _refuse_inside_room(parent)
+    if changes.get("kind") == SpaceKind.ROOM and _has_children(session, space):
+        raise Conflict("A space that contains other spaces cannot become a room")
     for field, value in changes.items():
         setattr(space, field, value)
     session.commit()
@@ -47,16 +49,27 @@ def change_space(session: Session, space: Space, changes: dict[str, object]) -> 
 def delete_space(session: Session, space: Space) -> None:
     # Locked, so that nothing is added to it between the check and the delete.
     session.refresh(space, with_for_update=True)
-    in_use = session.scalar(
-        select(
-            exists().where(Space.parent_id == space.id)
-            | exists().where(Device.space_id == space.id)
-        )
-    )
-    if in_use:
+    has_devices = session.scalar(select(exists().where(Device.space_id == space.id)))
+    if has_devices or _has_children(session, space):
         raise Conflict("This space still has spaces or devices")
     session.delete(space)
     session.commit()
+
+
+def _lock_layout(session: Session, site_id: int) -> None:
+    """One change at a time to how a site's spaces are nested: two at once could
+    each be allowed, but break a rule together."""
+    session.execute(select(Site.id).where(Site.id == site_id).with_for_update())
+
+
+def _has_children(session: Session, space: Space) -> bool:
+    return session.scalar(select(exists().where(Space.parent_id == space.id)))
+
+
+def _refuse_inside_room(parent: Space) -> None:
+    """A room is the lowest level, so room costs never count the same use twice."""
+    if parent.kind == SpaceKind.ROOM:
+        raise Conflict("A room cannot contain other spaces")
 
 
 def _refuse_loop(session: Session, space: Space, new_parent: Space) -> None:

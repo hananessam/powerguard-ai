@@ -186,6 +186,26 @@ def test_a_space_cannot_be_inside_itself(sara: TestClient, floor: Floor) -> None
         assert response.status_code == 409
 
 
+def test_a_room_cannot_contain_other_spaces(sara: TestClient, floor: Floor) -> None:
+    for kind in ("room", "floor"):
+        inside = {"name": "X", "kind": kind, "parent_id": floor.room_1}
+        added = sara.post(f"sites/{floor.site}/spaces", json=inside)
+        assert added.status_code == 409
+
+    moved = sara.patch(f"spaces/{floor.room_2}", json={"parent_id": floor.room_1})
+    assert moved.status_code == 409
+
+
+def test_a_space_with_children_cannot_become_a_room(
+    sara: TestClient, floor: Floor
+) -> None:
+    room = {"kind": "room"}
+    assert sara.patch(f"spaces/{floor.floor}", json=room).status_code == 409
+
+    empty = add_space(sara, floor.site, "Floor 2", "floor")
+    assert sara.patch(f"spaces/{empty}", json=room).status_code == 200
+
+
 def test_a_space_in_use_cannot_be_deleted(sara: TestClient, floor: Floor) -> None:
     assert sara.delete(f"spaces/{floor.floor}").status_code == 409
     assert sara.delete(f"spaces/{floor.room_1}").status_code == 409

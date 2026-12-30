@@ -56,6 +56,7 @@ Connect a meter:
 ## Behaviour to know
 
 - Deleting a device only switches it off, so old readings still count. Its key stops working.
+- A room is the lowest level: it cannot contain other spaces (`409`). A space that contains others cannot become a room.
 - A space that has child spaces or any device, even one switched off, cannot be deleted: `409`.
 - A meter's `external_id` cannot be edited. Delete the meter and add the new one; its history goes too.
 - An email or meter that is already used gives `409`.
