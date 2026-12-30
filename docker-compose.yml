@@ -24,6 +24,8 @@ services:
       METER_API_URL: http://simulator:8001
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - ./scripts:/scripts:ro
     depends_on:
       db:
         condition: service_healthy
