@@ -16,14 +16,9 @@ router = APIRouter(tags=["login"])
     "/auth/register", status_code=status.HTTP_201_CREATED, response_model=UserReply
 )
 def register(body: RegisterRequest, session: SessionDep) -> User:
-    try:
-        return accounts.register(
-            session, body.name, body.email, body.password.get_secret_value()
-        )
-    except accounts.EmailAlreadyUsed:
-        raise HTTPException(
-            status.HTTP_409_CONFLICT, "This email already has an account"
-        ) from None
+    return accounts.register(
+        session, body.name, body.email, body.password.get_secret_value()
+    )
 
 
 @router.post("/auth/login")

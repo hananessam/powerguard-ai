@@ -3,11 +3,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models import User
+from app.services.errors import Conflict
 from app.services.passwords import hash_password, password_matches
-
-
-class EmailAlreadyUsed(Exception):
-    pass
 
 
 def register(session: Session, name: str, email: str, password: str) -> User:
@@ -18,7 +15,7 @@ def register(session: Session, name: str, email: str, password: str) -> User:
     except IntegrityError as error:
         # The email is the table's only rule that a checked request can break.
         session.rollback()
-        raise EmailAlreadyUsed from error
+        raise Conflict("This email already has an account") from error
     return user
 
 

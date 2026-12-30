@@ -3,19 +3,18 @@ from typing import Annotated
 from pydantic import (
     AfterValidator,
     BaseModel,
-    ConfigDict,
     EmailStr,
     Field,
     SecretStr,
 )
 
-from app.schemas.types import Name
+from app.schemas.types import Reply, ShortText
 
 LowerCaseEmail = Annotated[EmailStr, AfterValidator(str.lower)]
 
 
 class RegisterRequest(BaseModel):
-    name: Name
+    name: ShortText
     email: LowerCaseEmail
     password: SecretStr = Field(min_length=8, max_length=128)
 
@@ -31,9 +30,7 @@ class TokenReply(BaseModel):
     token_type: str = "bearer"
 
 
-class UserReply(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
+class UserReply(Reply):
     id: int
     name: str
     email: str

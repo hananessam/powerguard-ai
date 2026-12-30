@@ -6,7 +6,9 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from app.clock import NowDep
 from app.config import get_settings
 from app.database import SessionDep
-from app.models import User
+from app.models import Device, Meter, Site, Space, User
+from app.schemas.types import Id
+from app.services import ownership
 from app.services.tokens import InvalidToken, read_token
 
 _bearer = HTTPBearer(auto_error=False)
@@ -36,3 +38,25 @@ def get_current_user(
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_owned_site(site_id: Id, user: CurrentUser, session: SessionDep) -> Site:
+    return ownership.find_site(session, user, site_id)
+
+
+def get_owned_space(space_id: Id, user: CurrentUser, session: SessionDep) -> Space:
+    return ownership.find_space(session, user, space_id)
+
+
+def get_owned_device(device_id: Id, user: CurrentUser, session: SessionDep) -> Device:
+    return ownership.find_device(session, user, device_id)
+
+
+def get_owned_meter(site_id: Id, user: CurrentUser, session: SessionDep) -> Meter:
+    return ownership.find_meter(session, user, site_id)
+
+
+OwnedSite = Annotated[Site, Depends(get_owned_site)]
+OwnedSpace = Annotated[Space, Depends(get_owned_space)]
+OwnedDevice = Annotated[Device, Depends(get_owned_device)]
+OwnedMeter = Annotated[Meter, Depends(get_owned_meter)]

@@ -61,3 +61,25 @@ def client(session: Session) -> Iterator[TestClient]:
     app.dependency_overrides[get_session] = lambda: session
     yield TestClient(app)
     app.dependency_overrides.clear()
+
+
+def sign_up(client: TestClient, name: str) -> TestClient:
+    """A client that is signed in as a new person."""
+    account = {"email": f"{name.lower()}@example.com", "password": "at-least-8"}
+    client.post("/api/v1/auth/register", json=account | {"name": name})
+    token = client.post("/api/v1/auth/login", json=account).json()["access_token"]
+    return TestClient(
+        app,
+        base_url="http://testserver/api/v1/",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+
+@pytest.fixture
+def sara(client: TestClient) -> TestClient:
+    return sign_up(client, "Sara")
+
+
+@pytest.fixture
+def omar(client: TestClient) -> TestClient:
+    return sign_up(client, "Omar")
