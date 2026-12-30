@@ -73,14 +73,8 @@ def usage_points(
     by_hour = group_by == GroupBy.HOUR
     dates.check(MOST_DAYS_BY_HOUR if by_hour else MOST_DAYS)
     starts = _hours_of(dates) if by_hour else _days_of(dates)
-    hour = func.date_trunc("hour", EnergyReading.period_start)
-    hourly = session.execute(
-        select(hour, func.sum(EnergyReading.kwh))
-        .where(*_readings_of(site, dates.start, dates.end))
-        .group_by(hour)
-    )
     changes = changes_between(session, site.id, dates.start, dates.end)
-    kwh = _sum_by_start(starts, (tuple(row) for row in hourly))
+    kwh = _sum_by_start(starts, kwh_by_hour(session, site, dates.start, dates.end))
     spending = _sum_by_start(starts, ((c.at, c.spent_egp) for c in changes))
     return [UsagePoint(start, kwh.get(start), spending.get(start)) for start in starts]
 
@@ -125,10 +119,23 @@ def kwh_by_device(
     """Only the devices that sent something. An end is never included."""
     query = (
         select(EnergyReading.device_id, func.sum(EnergyReading.kwh))
-        .where(*_readings_of(site, start, end))
+        .where(*readings_of(site, start, end))
         .group_by(EnergyReading.device_id)
     )
     return {device_id: kwh for device_id, kwh in session.execute(query)}
+
+
+def kwh_by_hour(
+    session: Session, site: Site, start: datetime, end: datetime
+) -> list[tuple[datetime, Decimal]]:
+    """Only the hours with a reading. In Cairo too, an hour starts at minute 0."""
+    hour = func.date_trunc("hour", EnergyReading.period_start)
+    query = (
+        select(hour, func.sum(EnergyReading.kwh))
+        .where(*readings_of(site, start, end))
+        .group_by(hour)
+    )
+    return [(start, kwh) for start, kwh in session.execute(query)]
 
 
 def device_ids_of(site: Site):
@@ -140,7 +147,7 @@ def device_ids_of(site: Site):
     )
 
 
-def _readings_of(site: Site, start: datetime, end: datetime):
+def readings_of(site: Site, start: datetime, end: datetime):
     return (
         EnergyReading.device_id.in_(device_ids_of(site)),
         EnergyReading.period_start >= start,

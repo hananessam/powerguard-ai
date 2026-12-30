@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.models import EnergyReading, Site
 from app.services import cairo_time
 from app.services.balances import BalanceChange, changes_between, last_balance
+from app.services.insights import site_days_left
 from app.services.meters import meter_of
 from app.services.usage import device_ids_of
 
@@ -60,7 +61,7 @@ def build_dashboard(session: Session, site: Site, now: datetime) -> Dashboard:
     starts = _Starts.at(now)
     return Dashboard(
         balance=_balance(session, site, now),
-        days_left=None,  # from the AI module, in step 8
+        days_left=site_days_left(session, site, now),
         spending_egp=_spending(session, site, starts, now),
         use_kwh=_use(session, site, starts, now),
         unread_notifications=0,  # there are no notifications before step 9

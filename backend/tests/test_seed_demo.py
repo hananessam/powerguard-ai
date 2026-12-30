@@ -7,9 +7,14 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import BalanceReading, EnergyReading
+from app.models import BalanceReading, Device, DeviceType, EnergyReading, Site
 from app.services.balances import balance_changes
 from app.services.errors import Conflict
+from app.services.insights import (
+    site_anomalies,
+    site_forecast,
+    site_recommendations,
+)
 
 NOW = datetime(2027, 1, 10, 14, 0, tzinfo=UTC)
 # 30 whole days, then today from midnight in Cairo (22:00 UTC) to now.
@@ -55,6 +60,25 @@ def test_the_balance_falls_has_recharges_and_ends_where_the_simulator_starts(
     [(meter_id, balance, daily_spend)] = meters
     assert (meter_id, balance) == (demo.meter_id, seed_demo.LAST_BALANCE_EGP)
     assert float(daily_spend) == pytest.approx(float(spent) * 96 / PERIODS, rel=0.02)
+
+
+def test_it_has_a_forecast_advice_and_one_sudden_rise(
+    session: Session, demo: seed_demo.Demo
+) -> None:
+    site = session.scalars(select(Site)).one()
+    ac = session.scalars(select(Device).where(Device.type == DeviceType.AC)).one()
+
+    forecast = site_forecast(session, site, NOW)
+    assert forecast.spending_egp.status == forecast.use_kwh.status == "ok"
+    assert 2 < forecast.days_left < 3
+
+    found = site_anomalies(session, site, NOW, since=NOW - timedelta(hours=24))
+    assert [(a.device_id, a.hour_start) for a in found] == [
+        (ac.id, NOW - timedelta(hours=1)),
+        (None, NOW - timedelta(hours=1)),
+    ]
+    codes = [advice.code for advice in site_recommendations(session, site, NOW)]
+    assert codes == ["recharge_soon", "reduce_ac_hours"]
 
 
 def test_it_refuses_to_run_twice(session: Session, demo: seed_demo.Demo) -> None:

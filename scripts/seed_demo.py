@@ -42,6 +42,10 @@ RECHARGE_EGP = Decimal(300)
 HIGHEST_BALANCE_EGP = Decimal(340)
 LAST_BALANCE_EGP = Decimal(120)
 
+# In the last full hour, so that the demo has something unusual to find.
+RISING_DEVICE = "Room 1 AC"
+RISE = 3
+
 # Adds a meter to the simulator: its id, balance and daily spending.
 AddMeter = Callable[[str, Decimal, Decimal], None]
 
@@ -71,7 +75,18 @@ def seed(session: Session, now: datetime, add_meter: AddMeter) -> Demo:
     ]
 
     periods = periods_between(first_midnight(now), now)
-    used = [add_energy(session, device, key, periods) for device, key in added]
+    last_hour = now.replace(minute=0) - timedelta(hours=1)
+    used = []
+    for device, key in added:
+        # The key is also what fake_sensors.py uses, so it carries on the pattern.
+        kwh = [Decimal(str(kwh_for(device.type, key, period))) for period in periods]
+        if device.name == RISING_DEVICE:
+            kwh = [
+                value * RISE if period.replace(minute=0) == last_hour else value
+                for period, value in zip(periods, kwh, strict=True)
+            ]
+        add_energy(session, device, periods, kwh)
+        used.append(kwh)
     spent = [
         (sum(kwh, Decimal(0)) * EGP_PER_KWH).quantize(Decimal("0.01"))
         for kwh in zip(*used, strict=True)
@@ -99,10 +114,8 @@ def first_midnight(now: datetime) -> datetime:
 
 
 def add_energy(
-    session: Session, device: Device, key: str, periods: list[datetime]
-) -> list[Decimal]:
-    # The key is also what fake_sensors.py uses, so it carries on the same pattern.
-    used = [Decimal(str(kwh_for(device.type, key, period))) for period in periods]
+    session: Session, device: Device, periods: list[datetime], used: list[Decimal]
+) -> None:
     session.execute(
         insert(EnergyReading),
         [
@@ -110,7 +123,6 @@ def add_energy(
             for period, kwh in zip(periods, used, strict=True)
         ],
     )
-    return used
 
 
 def balances_after(spent: list[Decimal]) -> list[Decimal]:
