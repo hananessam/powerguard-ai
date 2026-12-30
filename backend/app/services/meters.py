@@ -8,10 +8,14 @@ from app.models import Meter, Site
 from app.services.errors import Conflict
 
 
+def meter_of(session: Session, site_id: int) -> Meter | None:
+    return session.scalar(select(Meter).where(Meter.site_id == site_id))
+
+
 def connect_meter(
     session: Session, site: Site, external_id: str, low_balance_egp: Decimal
 ) -> Meter:
-    if session.scalar(select(Meter.id).where(Meter.site_id == site.id)):
+    if meter_of(session, site.id):
         raise Conflict("This site already has a meter")
     meter = Meter(
         site_id=site.id, external_id=external_id, low_balance_egp=low_balance_egp

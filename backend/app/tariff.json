@@ -1,0 +1,7 @@
+{
+  "checked_on": null,
+  "tiers": [
+    {"up_to_kwh": 100, "egp_per_kwh": 1.0},
+    {"up_to_kwh": null, "egp_per_kwh": 2.0}
+  ]
+}

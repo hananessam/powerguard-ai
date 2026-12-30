@@ -21,6 +21,9 @@ Egp = Annotated[
     PlainSerializer(float, return_type=float, when_used="json"),
 ]
 
+Kwh = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+Percent = Kwh
+
 
 class Reply(BaseModel):
     model_config = ConfigDict(from_attributes=True)

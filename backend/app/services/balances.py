@@ -36,6 +36,40 @@ def balance_changes(
         )
 
 
+def last_balance(session: Session, site_id: int) -> BalanceReading | None:
+    query = (
+        select(BalanceReading)
+        .join(Meter, Meter.id == BalanceReading.meter_id)
+        .where(Meter.site_id == site_id)
+        .order_by(BalanceReading.read_at.desc())
+        .limit(1)
+    )
+    return session.scalar(query)
+
+
+def changes_between(
+    session: Session, site_id: int, start: datetime, end: datetime
+) -> list[BalanceChange]:
+    """The changes whose later reading is from `start` to just before `end`."""
+    of_site = (
+        select(BalanceReading.read_at, BalanceReading.balance_egp)
+        .join(Meter, Meter.id == BalanceReading.meter_id)
+        .where(Meter.site_id == site_id)
+    )
+    # The first change also needs the reading before it.
+    before = session.execute(
+        of_site.where(BalanceReading.read_at < start)
+        .order_by(BalanceReading.read_at.desc())
+        .limit(1)
+    )
+    inside = session.execute(
+        of_site.where(
+            BalanceReading.read_at >= start, BalanceReading.read_at < end
+        ).order_by(BalanceReading.read_at)
+    )
+    return list(balance_changes([*before, *inside]))
+
+
 def read_all_meters(session: Session, client: MeterClient) -> None:
     """Saves one balance for each meter that answers. One that fails is logged and
     asked again at the next run; it does not stop the others."""

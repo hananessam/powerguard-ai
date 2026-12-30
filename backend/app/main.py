@@ -7,7 +7,7 @@ from fastapi.exceptions import RequestValidationError
 
 from app.errors import refuse_by_rule, refuse_invalid_request
 from app.jobs.scheduler import running_scheduler
-from app.routes import auth, devices, health, meters, readings, sites, spaces
+from app.routes import auth, devices, health, meters, readings, reports, sites, spaces
 from app.services.errors import RuleError
 
 logging.basicConfig(format="%(levelname)s:     [%(name)s] %(message)s")
@@ -27,6 +27,6 @@ app.add_exception_handler(RuleError, refuse_by_rule)
 app.include_router(health.router)
 
 api = APIRouter(prefix="/api/v1")
-for part in (auth, sites, spaces, devices, meters, readings):
+for part in (auth, sites, spaces, devices, meters, readings, reports):
     api.include_router(part.router)
 app.include_router(api)
